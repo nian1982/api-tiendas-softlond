@@ -6,22 +6,30 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.reactive.function.server.RouterFunction;
 import org.springframework.web.reactive.function.server.RouterFunctions;
 import org.springframework.web.reactive.function.server.ServerResponse;
+import static org.springframework.web.reactive.function.server.RequestPredicates.DELETE;
 import static org.springframework.web.reactive.function.server.RequestPredicates.GET;
 import static org.springframework.web.reactive.function.server.RequestPredicates.POST;
+import static org.springframework.web.reactive.function.server.RequestPredicates.PUT;
 
 @Configuration
 public class ApiRouterConfig {
 
     private final ProductHandler productHandler;
+    private final StoreHandler storeHandler;
 
-    public ApiRouterConfig(ProductHandler productHandler){
+    public ApiRouterConfig(ProductHandler productHandler, StoreHandler storeHandler){
         this.productHandler = productHandler;
+        this.storeHandler = storeHandler;
     }
 
     @Bean
     public RouterFunction<ServerResponse> apiRoutes() {
         return RouterFunctions.route(GET("/products"), productHandler::list)
-                .andRoute(POST("/products"), productHandler::create);
+                .andRoute(POST("/products"), productHandler::create)
+                .andRoute(GET("/stores"), storeHandler::list)
+                .andRoute(POST("/stores"), storeHandler::create)
+                .andRoute(PUT("/stores/{id}"), storeHandler::update)
+                .andRoute(DELETE("/stores/{id}"), storeHandler::delete);
     }
 
 }

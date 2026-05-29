@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS products (
     presentation VARCHAR(255),
     description TEXT,
     price DECIMAL(19, 2),
+    stock INTEGER DEFAULT 0,
     brand_id BIGINT,
     categorie_id BIGINT,
     create_by VARCHAR(255),

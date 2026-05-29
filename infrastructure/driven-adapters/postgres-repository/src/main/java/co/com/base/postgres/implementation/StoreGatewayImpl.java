@@ -1,0 +1,63 @@
+package co.com.base.postgres.implementation;
+
+import co.com.base.model.Store;
+import co.com.base.model.gateways.StoreGateway;
+import co.com.base.postgres.entity.StoreEntity;
+import co.com.base.postgres.mapper.StoreMapper;
+import co.com.base.postgres.repository.StoreR2dbcRepository;
+import org.springframework.stereotype.Service;
+
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+@Service
+public class StoreGatewayImpl implements StoreGateway {
+
+    private final StoreR2dbcRepository storeR2dbcRepository;
+    private final StoreMapper storeMapper;
+
+    public StoreGatewayImpl(StoreR2dbcRepository storeR2dbcRepository, StoreMapper storeMapper) {
+        this.storeR2dbcRepository = storeR2dbcRepository;
+        this.storeMapper = storeMapper;
+    }
+
+    @Override
+    public Mono<Store> read(Long id) {
+        return storeR2dbcRepository.findById(id)
+                .map(storeMapper::toDomain);
+    }
+
+    @Override
+    public Mono<Store> update(Store store) {
+        return storeR2dbcRepository.findById(Long.parseLong(store.id()))
+                .flatMap(existing -> {
+                    StoreEntity updated = storeMapper.toEntityForUpdate(store);
+                    updated.setId(existing.getId());
+                    updated.setCreateBy(existing.getCreateBy());
+                    updated.setCreateAt(existing.getCreateAt());
+                    updated.setActive(existing.isActive());
+                    updated.setNew(false);
+                    return storeR2dbcRepository.save(updated);
+                })
+                .map(storeMapper::toDomain);
+    }
+
+    @Override
+    public Mono<Void> delete(Long id) {
+        return storeR2dbcRepository.deleteById(id);
+    }
+
+    @Override
+    public Flux<Store> list() {
+        return storeR2dbcRepository.findAll()
+                .map(storeMapper::toDomain);
+    }
+
+    @Override
+    public Mono<Store> create(Store store) {
+        StoreEntity entity = storeMapper.toEntity(store);
+        entity.setNew(true);
+        return storeR2dbcRepository.save(entity)
+                .map(storeMapper::toDomain);
+    }
+}

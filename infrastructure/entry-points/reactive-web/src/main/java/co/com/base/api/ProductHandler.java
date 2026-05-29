@@ -3,7 +3,8 @@ package co.com.base.api;
 import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
 
-import co.com.base.model.Product;
+import co.com.base.api.dto.ProductRequest;
+import co.com.base.api.dto.ProductResponse;
 import co.com.base.usecase.product.CreateProductUseCase;
 import co.com.base.usecase.product.ListProductUseCase;
 import org.springframework.stereotype.Component;
@@ -21,29 +22,28 @@ public class ProductHandler extends BaseHandler {
         this.listProductUseCase = listProductUseCase;
     }
 
-    
-
-    @SuppressWarnings("unchecked")
     public Mono<ServerResponse> create(ServerRequest request) {
-        return request.bodyToMono(Product.class)
-                .flatMap(product -> this.createProductUseCase.execute(product))
+        return request.bodyToMono(ProductRequest.class)
+                .map(ProductRequest::toDomain)
+                .flatMap(createProductUseCase::execute)
+                .map(ProductResponse::fromDomain)
                 .flatMap(this::handleCreated)
-                .onErrorResume(error -> handleErrorResponse((Throwable) error));
+                .onErrorResume(this::handleErrorResponse);
     }
 
-    private Mono<ServerResponse> handleErrorResponse(Throwable throwable) {
-        if (throwable instanceof IllegalArgumentException) {
-            return this.handleBadRequest(throwable.getMessage());
-        }
-        return this.handleInternalError(throwable);
-    }
-
-    @SuppressWarnings("unchecked")
     public Mono<ServerResponse> list(ServerRequest request) {
         return listProductUseCase.list()
+                .map(ProductResponse::fromDomain)
                 .collectList()
                 .flatMap(this::handleSuccess)
-                .onErrorResume(error -> handleErrorResponse((Throwable) error));
+                .onErrorResume(this::handleErrorResponse);
+    }
+
+    private Mono<ServerResponse> handleErrorResponse(Throwable error) {
+        if (error instanceof IllegalArgumentException) {
+            return this.handleBadRequest(error.getMessage());
+        }
+        return this.handleInternalError(error);
     }
 
 }

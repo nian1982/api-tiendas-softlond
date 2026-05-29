@@ -14,8 +14,7 @@ public class ListStoreUseCase extends BaseUseCase {
         this.gateway = gateway;
     }
 
-    public Flux<Store> create(Store store){
-        this.validateNotNull(store, "Los datos de la tienda no pueden ser nulos");
+    public Flux<Store> list(){
         return gateway.list();
     }
 }

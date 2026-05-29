@@ -15,53 +15,50 @@ public class ProductMapper {
     public Product toDomain(ProductEntity entity) {
         if (entity == null) return null;
 
-        return new Product(
-            entity.getId() != null ? String.valueOf(entity.getId()) : null,
-            entity.getName(),
-            entity.getPresentation(),
-            entity.getDescription(),
-            entity.getPrice(),
-            entity.getBrandId() != null ? String.valueOf(entity.getBrandId()) : null,
-            entity.getCategorieId() != null ? String.valueOf(entity.getCategorieId()) : null
-        );
+        return Product.builder()
+            .id(entity.getId() != null ? String.valueOf(entity.getId()) : null)
+            .name(entity.getName())
+            .presentation(entity.getPresentation())
+            .desciption(entity.getDescription())
+            .price(entity.getPrice())
+            .stock(entity.getStock())
+            .brandId(entity.getBrandId() != null ? String.valueOf(entity.getBrandId()) : null)
+            .categoryId(entity.getCategorieId() != null ? String.valueOf(entity.getCategorieId()) : null)
+            .build();
     }
 
     public ProductEntity toEntity(Product product) {
         if (product == null) return null;
 
-        return new ProductEntity(
-            product.id() != null ? Long.parseLong(product.id()) : null,
-            product.name(),
-            product.presentation(),
-            product.desciption(),
-            product.price(),
-            product.brandId() != null ? Long.parseLong(product.brandId()) : null,
-            product.categoryId() != null ? Long.parseLong(product.categoryId()) : null,
-            getHostname(),
-            true,
-            LocalDateTime.now(),
-            null,
-            true
-        );
+        return ProductEntity.builder()
+            .id(product.id() != null ? Long.parseLong(product.id()) : null)
+            .name(product.name())
+            .presentation(product.presentation())
+            .description(product.desciption())
+            .price(product.price())
+            .stock(product.stock())
+            .brandId(product.brandId() != null ? Long.parseLong(product.brandId()) : null)
+            .categorieId(product.categoryId() != null ? Long.parseLong(product.categoryId()) : null)
+            .createBy(getHostname())
+            .active(true)
+            .createAt(LocalDateTime.now())
+            .build();
     }
 
     public ProductEntity toEntityForUpdate(Product product) {
         if (product == null) return null;
 
-        return new ProductEntity(
-            product.id() != null ? Long.parseLong(product.id()) : null,
-            product.name(),
-            product.presentation(),
-            product.desciption(),
-            product.price(),
-            product.brandId() != null ? Long.parseLong(product.brandId()) : null,
-            product.categoryId() != null ? Long.parseLong(product.categoryId()) : null,
-            null,
-            false,
-            null,
-            LocalDateTime.now(),
-            false
-        );
+        return ProductEntity.builder()
+            .id(product.id() != null ? Long.parseLong(product.id()) : null)
+            .name(product.name())
+            .presentation(product.presentation())
+            .description(product.desciption())
+            .price(product.price())
+            .stock(product.stock())
+            .brandId(product.brandId() != null ? Long.parseLong(product.brandId()) : null)
+            .categorieId(product.categoryId() != null ? Long.parseLong(product.categoryId()) : null)
+            .updateAt(LocalDateTime.now())
+            .build();
     }
 
     private String getHostname() {
