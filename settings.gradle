@@ -1,0 +1,21 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()    // Busca plugins en el portal oficial de Gradle
+    }
+}
+
+rootProject.name = 'proyecto-base'    // Nombre del proyecto
+
+// Declarar los módulos (como "registrarlos" en el sistema)
+include 'app-service'
+include 'model'
+include 'usecase'
+include 'postgres-repository'
+include 'reactive-web'
+
+// Donde están físicamente ubicados (ruta de carpetas)
+project(':app-service').projectDir = file('applications/app-service')
+project(':model').projectDir = file('domain/model')
+project(':usecase').projectDir = file('domain/usecase')
+project(':postgres-repository').projectDir = file('infrastructure/driven-adapters/postgres-repository')
+project(':reactive-web').projectDir = file('infrastructure/entry-points/reactive-web')

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="co.com.base.usecase.product.CreateProductUseCaseTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-05-29T01:33:33" hostname="arch" time="1.098">
+  <properties/>
+  <testcase name="Should throw exception when product is null" classname="co.com.base.usecase.product.CreateProductUseCaseTest" time="0.922"/>
+  <testcase name="Should create product successfully when data is valid" classname="co.com.base.usecase.product.CreateProductUseCaseTest" time="0.175"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

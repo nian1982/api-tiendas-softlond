@@ -1,0 +1,21 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: reto
+
+  r2dbc:
+    url: r2dbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5435}/${DB_NAME:muhoco}?schema=softlond
+    username: ${DB_USER:nian}
+    password: ${DB_PASS:8203}
+    pool:
+      initial-size: 2
+      max-size: ${DB_POOL_SIZE:10}
+      max-idle-time: 30m
+      validation-query: SELECT 1
+
+  sql:
+    init:
+      schema-locations: classpath:schema.sql
+      mode: always

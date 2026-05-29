@@ -1,0 +1,16 @@
+// Plugins que se usan en el proyecto
+plugins {
+    // Plugin de Spring Boot (no se aplica aquí, se aplica en módulos específicos)
+    id 'org.springframework.boot' version '3.2.3' apply false
+    id 'jacoco'    // Para medir cuánto código está cubierto por pruebas
+}
+
+ext {
+    springBootVersion = '3.2.3'      // Versión de Spring Boot
+    jacocoVersion = '0.8.10'         // Versión de JaCoCo (reporte de pruebas)
+    lombokVersion = '1.18.32'        // Versión de Lombok
+    log4jVersion = '2.21.1'          // Versión de Log4j (logs)
+}
+
+// Aplicar configuración común (ver archivo main.gradle)
+apply from: './main.gradle'

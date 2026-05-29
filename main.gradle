@@ -1,0 +1,109 @@
+allprojects {
+    repositories {
+        mavenCentral()                                          // Repositorio principal de Java
+        maven { url "https://repo.spring.io/snapshot" }        // Proyectos en desarrollo de Spring
+        maven { url "https://repo.spring.io/milestone" }       // Versiones RC de Spring
+    }
+}
+
+// Configuración para los MÓDULOS (subproyectos)
+subprojects {
+    // Aplicar plugins necesarios
+    apply plugin: 'java'                        // Permite compilar código Java
+    apply plugin: 'jacoco'                      // Mide cobertura de pruebas
+    apply plugin: 'io.spring.dependency-management'  // Gestiona versiones de Spring
+
+    // Configurar versión de Java (Java 17)
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(17)
+        }
+    }
+
+    // Preservar nombres de parámetros para Spring Data
+    compileJava {
+        options.compilerArgs += '-parameters'
+    }
+
+    // Configurar pruebas (tests)
+    tasks.named('test').configure {
+        useJUnitPlatform()              // Usa JUnit 5 (framework de pruebas)
+        finalizedBy(tasks.jacocoTestReport)  // Genera reporte después de probar
+    }
+
+    // Excluir ciertas librerías conflictivas
+    configurations {
+        all*.exclude group: 'org.apache.logging.log4j', module: 'log4j-slf4j2-impl'
+    }
+
+    // DEPENDENCIAS (librerías) que TODOS los módulos necesitan
+    dependencies {
+        // Programación reactiva (manejo de múltiples solicitudes)
+        implementation 'io.projectreactor:reactor-core'
+        implementation 'io.projectreactor.addons:reactor-extra'
+
+        // Herramientas para pruebas
+        testImplementation 'io.projectreactor.tools:blockhound-junit-platform:1.0.8.RELEASE'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+        testImplementation 'io.projectreactor:reactor-test'
+        testImplementation "org.springframework.boot:spring-boot-starter-test"
+
+        // Lombok (reduce código repetitivo)
+        compileOnly "org.projectlombok:lombok:${lombokVersion}"
+        annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
+        testCompileOnly "org.projectlombok:lombok:${lombokVersion}"
+        testAnnotationProcessor "org.projectlombok:lombok:${lombokVersion}"
+
+        // Plataforma de dependencias de Spring Boot (asegura versiones compatibles)
+        implementation platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+    }
+
+    // Configuración adicional para pruebas en Java 13+
+    tasks.withType(Test).configureEach {
+        if (JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_13)) {
+            jvmArgs += ["-XX:+AllowRedefinitionToAddDeleteMethods"]
+        }
+    }
+
+    // Configurar reporte de cobertura de pruebas (JaCoCo)
+    jacocoTestReport {
+        dependsOn test
+        reports {
+            xml.setRequired true
+            xml.setOutputLocation file("${buildDir}/reports/jacoco.xml")
+            csv.setRequired false
+            html.setOutputLocation file("${buildDir}/reports/jacocoHtml")
+        }
+    }
+}
+
+// Configuración global de JaCoCo
+jacoco {
+    toolVersion = "${jacocoVersion}"
+    reportsDirectory.set(file("$buildDir/reports"))
+}
+
+// Tarea para generar un reporte UNIFICADO de todos los módulos
+tasks.register('jacocoMergedReport', JacocoReport) {
+    dependsOn subprojects.collect { it.tasks.named('test') }
+    dependsOn subprojects.collect { it.tasks.named('jacocoTestReport') }
+    additionalSourceDirs.setFrom files(subprojects*.sourceSets.main.allSource.srcDirs)
+    sourceDirectories.setFrom files(subprojects*.sourceSets.main.allSource.srcDirs)
+    classDirectories.setFrom files(subprojects*.sourceSets.main.output)
+    executionData.setFrom files(subprojects.collect { it.layout.buildDirectory.file('jacoco/test.exec') })
+    reports {
+        xml.required.set(true)
+        csv.required.set(false)
+        html.required.set(true)
+    }
+}
+
+// Configuración para MapStruct (generación de mappers)
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs = ['-Amapstruct.suppressGeneratorTimestamp=true']
+}
+
+// Configurar versión de Gradle Wrapper
+tasks.named('wrapper') {
+    gradleVersion = '8.2.1'
+}
