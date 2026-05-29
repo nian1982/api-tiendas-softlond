@@ -62,14 +62,20 @@ public class ProductGatewayImpl implements ProductGateway {
     }
 
     @Override
-    public Mono<Product> findByName(String name) {
-        return productR2dbcRepository.findByName(name)
+    public Flux<Product> findByNameContaining(String name) {
+        return productR2dbcRepository.findByNameContaining(name)
                 .map(productMapper::toDomain);
     }
 
     @Override
     public Flux<Product> findByActive() {
         return productR2dbcRepository.findByActiveTrue()
+                .map(productMapper::toDomain);
+    }
+
+    @Override
+    public Flux<Product> findByStoreId(Long storeId) {
+        return productR2dbcRepository.findByStoreId(storeId)
                 .map(productMapper::toDomain);
     }
 }

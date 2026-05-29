@@ -3,9 +3,12 @@ package co.com.base.api;
 import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
 
+import co.com.base.api.dto.ProductResponse;
 import co.com.base.api.dto.StoreRequest;
 import co.com.base.api.dto.StoreResponse;
 import co.com.base.model.Store;
+import co.com.base.model.gateways.ProductGateway;
+import co.com.base.model.gateways.StoreGateway;
 import co.com.base.usecase.store.CreateStoreUseCase;
 import co.com.base.usecase.store.DeleteStoreUseCase;
 import co.com.base.usecase.store.ListStoreUseCase;
@@ -20,13 +23,18 @@ public class StoreHandler extends BaseHandler {
     private final ListStoreUseCase listStoreUseCase;
     private final UpdateStoreUseCase updateStoreUseCase;
     private final DeleteStoreUseCase deleteStoreUseCase;
+    private final ProductGateway productGateway;
+    private final StoreGateway storeGateway;
 
     public StoreHandler(CreateStoreUseCase createStoreUseCase, ListStoreUseCase listStoreUseCase,
-            UpdateStoreUseCase updateStoreUseCase, DeleteStoreUseCase deleteStoreUseCase) {
+            UpdateStoreUseCase updateStoreUseCase, DeleteStoreUseCase deleteStoreUseCase,
+            ProductGateway productGateway, StoreGateway storeGateway) {
         this.createStoreUseCase = createStoreUseCase;
         this.listStoreUseCase = listStoreUseCase;
         this.updateStoreUseCase = updateStoreUseCase;
         this.deleteStoreUseCase = deleteStoreUseCase;
+        this.productGateway = productGateway;
+        this.storeGateway = storeGateway;
     }
 
     public Mono<ServerResponse> create(ServerRequest request) {
@@ -34,16 +42,16 @@ public class StoreHandler extends BaseHandler {
                 .map(StoreRequest::toDomain)
                 .flatMap(createStoreUseCase::execute)
                 .map(StoreResponse::fromDomain)
-                .flatMap(this::handleCreated)
-                .onErrorResume(this::handleErrorResponse);
+                .flatMap(data -> handleCreated(request, data))
+                .onErrorResume(e -> handleErrorResponse(request, e));
     }
 
     public Mono<ServerResponse> list(ServerRequest request) {
         return listStoreUseCase.list()
                 .map(StoreResponse::fromDomain)
                 .collectList()
-                .flatMap(this::handleSuccess)
-                .onErrorResume(this::handleErrorResponse);
+                .flatMap(data -> handleSuccess(request, data))
+                .onErrorResume(e -> handleErrorResponse(request, e));
     }
 
     public Mono<ServerResponse> update(ServerRequest request) {
@@ -56,21 +64,39 @@ public class StoreHandler extends BaseHandler {
                         .build())
                 .flatMap(updateStoreUseCase::execute)
                 .map(StoreResponse::fromDomain)
-                .flatMap(this::handleSuccess)
-                .onErrorResume(this::handleErrorResponse);
+                .flatMap(data -> handleSuccess(request, data))
+                .onErrorResume(e -> handleErrorResponse(request, e));
     }
 
     public Mono<ServerResponse> delete(ServerRequest request) {
         String id = request.pathVariable("id");
         return deleteStoreUseCase.execute(Long.parseLong(id))
-                .then(this.handleNoContent())
-                .onErrorResume(this::handleErrorResponse);
+                .then(handleNoContent(request))
+                .onErrorResume(e -> handleErrorResponse(request, e));
     }
 
-    private Mono<ServerResponse> handleErrorResponse(Throwable error) {
+    public Mono<ServerResponse> get(ServerRequest request) {
+        String id = request.pathVariable("id");
+        return storeGateway.read(Long.parseLong(id))
+                .map(StoreResponse::fromDomain)
+                .flatMap(data -> handleSuccess(request, data))
+                .switchIfEmpty(handleNotFound(request, "Tienda no encontrada con id: " + id))
+                .onErrorResume(e -> handleErrorResponse(request, e));
+    }
+
+    public Mono<ServerResponse> findProductsByStore(ServerRequest request) {
+        String id = request.pathVariable("id");
+        return productGateway.findByStoreId(Long.parseLong(id))
+                .map(ProductResponse::fromDomain)
+                .collectList()
+                .flatMap(data -> handleSuccess(request, data))
+                .onErrorResume(e -> handleErrorResponse(request, e));
+    }
+
+    private Mono<ServerResponse> handleErrorResponse(ServerRequest request, Throwable error) {
         if (error instanceof IllegalArgumentException) {
-            return this.handleBadRequest(error.getMessage());
+            return handleBadRequest(request, error.getMessage());
         }
-        return this.handleInternalError(error);
+        return handleInternalError(request, error);
     }
 }

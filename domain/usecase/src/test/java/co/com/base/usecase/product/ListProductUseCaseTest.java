@@ -40,8 +40,8 @@ class ListProductUseCaseTest {
     @Test
     @DisplayName("Should return products when they exist")
     void list_ShouldReturnProducts_WhenProductsExist() {
-        Product product1 = new Product("1", "Product 1", "Box", "Desc", new BigDecimal("100"), 10, "1", "1");
-        Product product2 = new Product("2", "Product 2", "Box", "Desc", new BigDecimal("200"), 10, "2", "2");
+        Product product1 = new Product("1", "Product 1", "Box", "Desc", new BigDecimal("100"), 10, "1", "1", null);
+        Product product2 = new Product("2", "Product 2", "Box", "Desc", new BigDecimal("200"), 10, "2", "2", null);
         
         when(productGateway.list()).thenReturn(Flux.just(product1, product2));
         

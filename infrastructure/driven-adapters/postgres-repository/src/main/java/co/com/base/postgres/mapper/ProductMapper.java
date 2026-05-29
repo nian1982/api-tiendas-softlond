@@ -24,6 +24,7 @@ public class ProductMapper {
             .stock(entity.getStock())
             .brandId(entity.getBrandId() != null ? String.valueOf(entity.getBrandId()) : null)
             .categoryId(entity.getCategorieId() != null ? String.valueOf(entity.getCategorieId()) : null)
+            .storeId(entity.getStoreId() != null ? String.valueOf(entity.getStoreId()) : null)
             .build();
     }
 
@@ -37,6 +38,7 @@ public class ProductMapper {
             .description(product.desciption())
             .price(product.price())
             .stock(product.stock())
+            .storeId(product.storeId() != null ? Long.parseLong(product.storeId()) : null)
             .brandId(product.brandId() != null ? Long.parseLong(product.brandId()) : null)
             .categorieId(product.categoryId() != null ? Long.parseLong(product.categoryId()) : null)
             .createBy(getHostname())
@@ -55,6 +57,7 @@ public class ProductMapper {
             .description(product.desciption())
             .price(product.price())
             .stock(product.stock())
+            .storeId(product.storeId() != null ? Long.parseLong(product.storeId()) : null)
             .brandId(product.brandId() != null ? Long.parseLong(product.brandId()) : null)
             .categorieId(product.categoryId() != null ? Long.parseLong(product.categoryId()) : null)
             .updateAt(LocalDateTime.now())

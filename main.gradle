@@ -13,10 +13,9 @@ subprojects {
     apply plugin: 'jacoco'                      // Mide cobertura de pruebas
     apply plugin: 'io.spring.dependency-management'  // Gestiona versiones de Spring
 
-    // Configurar versión de Java (Java 17)
     java {
         toolchain {
-            languageVersion = JavaLanguageVersion.of(17)
+            languageVersion = JavaLanguageVersion.of(21)
         }
     }
 
@@ -58,11 +57,11 @@ subprojects {
         implementation platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
     }
 
-    // Configuración adicional para pruebas en Java 13+
     tasks.withType(Test).configureEach {
-        if (JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_13)) {
-            jvmArgs += ["-XX:+AllowRedefinitionToAddDeleteMethods"]
-        }
+        jvmArgs += [
+            "-XX:+AllowRedefinitionToAddDeleteMethods",
+            "-XX:+EnableDynamicAgentLoading"
+        ]
     }
 
     // Configurar reporte de cobertura de pruebas (JaCoCo)

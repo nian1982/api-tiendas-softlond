@@ -10,7 +10,8 @@ public record ProductResponse(
     String presentation,
     String description,
     BigDecimal price,
-    Integer stock
+    Integer stock,
+    String storeId
 ) {
     public static ProductResponse fromDomain(Product product) {
         return new ProductResponse(
@@ -19,7 +20,8 @@ public record ProductResponse(
             product.presentation(),
             product.desciption(),
             product.price(),
-            product.stock()
+            product.stock(),
+            product.storeId()
         );
     }
 }

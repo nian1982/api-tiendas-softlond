@@ -60,4 +60,10 @@ public class StoreGatewayImpl implements StoreGateway {
         return storeR2dbcRepository.save(entity)
                 .map(storeMapper::toDomain);
     }
+
+    @Override
+    public Flux<Store> findByNameContaining(String name) {
+        return storeR2dbcRepository.findByNameContaining(name)
+                .map(storeMapper::toDomain);
+    }
 }

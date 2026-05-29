@@ -46,10 +46,10 @@ class CreateProductUseCaseTest {
     @DisplayName("Should create product successfully when data is valid")
     void execute_ShouldCreateProduct_WhenDataIsValid() {
         Product product = new Product("123", "Test Product", "Box", "Description", 
-                new BigDecimal("320.00"), 5, "1", "2");
+                new BigDecimal("320.00"), 5, "1", "2", null);
         
         Product createdProduct = new Product("123", "Test Product", "Box", "Description", 
-                new BigDecimal("320.00"), 10, "1", "2");
+                new BigDecimal("320.00"), 10, "1", "2", null);
         
         when(productGateway.create(any(Product.class))).thenReturn(Mono.just(createdProduct));
         

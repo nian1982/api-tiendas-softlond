@@ -13,7 +13,8 @@ public record Product(
     BigDecimal price,
     Integer stock,
     String brandId,
-    String categoryId
+    String categoryId,
+    String storeId
 ) {
 
 }

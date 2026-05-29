@@ -9,7 +9,8 @@ public record ProductRequest(
     String presentation,
     String description,
     BigDecimal price,
-    Integer stock
+    Integer stock,
+    String storeId
 ) {
     public Product toDomain() {
         return Product.builder()
@@ -18,6 +19,7 @@ public record ProductRequest(
                 .desciption(description())
                 .price(price())
                 .stock(stock())
+                .storeId(storeId())
                 .build();
     }
 }

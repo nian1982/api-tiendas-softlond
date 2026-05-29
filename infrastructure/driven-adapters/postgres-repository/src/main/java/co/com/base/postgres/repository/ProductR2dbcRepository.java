@@ -8,7 +8,9 @@ import reactor.core.publisher.Mono;
 
 public interface ProductR2dbcRepository extends ReactiveCrudRepository<ProductEntity, Long> {
 
-    Mono<ProductEntity> findByName(String name);
+    Flux<ProductEntity> findByNameContaining(String name);
 
     Flux<ProductEntity> findByActiveTrue();
+
+    Flux<ProductEntity> findByStoreId(Long storeId);
 }

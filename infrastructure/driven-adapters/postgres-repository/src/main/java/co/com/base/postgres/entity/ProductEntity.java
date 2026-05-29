@@ -29,6 +29,7 @@ public class ProductEntity implements Persistable<Long> {
     private String description;
     private BigDecimal price;
     private Integer stock;
+    private Long storeId;
     private Long brandId;
     private Long categorieId;
     private String createBy;
