@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="co.com.base.usecase.product.ListProductUseCaseTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-05-29T01:33:34" hostname="arch" time="0.015">
-  <properties/>
-  <testcase name="Should return empty flux when no products exist" classname="co.com.base.usecase.product.ListProductUseCaseTest" time="0.002"/>
-  <testcase name="Should return products when they exist" classname="co.com.base.usecase.product.ListProductUseCaseTest" time="0.012"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>
