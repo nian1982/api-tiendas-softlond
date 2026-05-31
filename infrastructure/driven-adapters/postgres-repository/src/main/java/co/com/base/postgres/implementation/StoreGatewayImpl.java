@@ -1,5 +1,7 @@
 package co.com.base.postgres.implementation;
 
+import java.time.LocalDateTime;
+
 import co.com.base.model.Store;
 import co.com.base.model.gateways.StoreGateway;
 import co.com.base.postgres.entity.StoreEntity;
@@ -24,6 +26,7 @@ public class StoreGatewayImpl implements StoreGateway {
     @Override
     public Mono<Store> read(Long id) {
         return storeR2dbcRepository.findById(id)
+                .filter(StoreEntity::isActive)
                 .map(storeMapper::toDomain);
     }
 
@@ -35,7 +38,6 @@ public class StoreGatewayImpl implements StoreGateway {
                     updated.setId(existing.getId());
                     updated.setCreateBy(existing.getCreateBy());
                     updated.setCreateAt(existing.getCreateAt());
-                    updated.setActive(existing.isActive());
                     updated.setNew(false);
                     return storeR2dbcRepository.save(updated);
                 })
@@ -44,12 +46,39 @@ public class StoreGatewayImpl implements StoreGateway {
 
     @Override
     public Mono<Void> delete(Long id) {
-        return storeR2dbcRepository.deleteById(id);
+        return storeR2dbcRepository.findById(id)
+                .switchIfEmpty(Mono.error(new IllegalArgumentException("Tienda no encontrada con id: " + id)))
+                .flatMap(entity -> {
+                    entity.setActive(false);
+                    entity.setUpdateAt(LocalDateTime.now());
+                    entity.setNew(false);
+                    return storeR2dbcRepository.save(entity);
+                })
+                .then();
     }
 
     @Override
     public Flux<Store> list() {
+        return storeR2dbcRepository.findByActiveTrue()
+                .map(storeMapper::toDomain);
+    }
+
+    @Override
+    public Flux<Store> listAll() {
         return storeR2dbcRepository.findAll()
+                .map(storeMapper::toDomain);
+    }
+
+    @Override
+    public Mono<Store> reactivate(Long id) {
+        return storeR2dbcRepository.findById(id)
+                .switchIfEmpty(Mono.error(new IllegalArgumentException("Tienda no encontrada con id: " + id)))
+                .flatMap(entity -> {
+                    entity.setActive(true);
+                    entity.setUpdateAt(LocalDateTime.now());
+                    entity.setNew(false);
+                    return storeR2dbcRepository.save(entity);
+                })
                 .map(storeMapper::toDomain);
     }
 
@@ -63,7 +92,7 @@ public class StoreGatewayImpl implements StoreGateway {
 
     @Override
     public Flux<Store> findByNameContaining(String name) {
-        return storeR2dbcRepository.findByNameContaining(name)
+        return storeR2dbcRepository.findByNameContainingAndActiveTrue(name)
                 .map(storeMapper::toDomain);
     }
 }

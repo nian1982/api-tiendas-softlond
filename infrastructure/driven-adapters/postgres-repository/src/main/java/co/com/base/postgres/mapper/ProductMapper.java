@@ -25,6 +25,7 @@ public class ProductMapper {
             .brandId(entity.getBrandId() != null ? String.valueOf(entity.getBrandId()) : null)
             .categoryId(entity.getCategorieId() != null ? String.valueOf(entity.getCategorieId()) : null)
             .storeId(entity.getStoreId() != null ? String.valueOf(entity.getStoreId()) : null)
+            .active(entity.isActive())
             .build();
     }
 
@@ -60,6 +61,7 @@ public class ProductMapper {
             .storeId(product.storeId() != null ? Long.parseLong(product.storeId()) : null)
             .brandId(product.brandId() != null ? Long.parseLong(product.brandId()) : null)
             .categorieId(product.categoryId() != null ? Long.parseLong(product.categoryId()) : null)
+            .active(product.active())
             .updateAt(LocalDateTime.now())
             .build();
     }

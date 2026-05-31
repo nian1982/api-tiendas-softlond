@@ -7,5 +7,7 @@ import reactor.core.publisher.Mono;
 public interface ProductGateway extends BaseGateway<Product, Long> {
     Flux<Product> findByNameContaining(String name);
     Flux<Product> findByActive();
+    Flux<Product> listAll();
     Flux<Product> findByStoreId(Long storeId);
+    Mono<Product> reactivate(Long id);
 }

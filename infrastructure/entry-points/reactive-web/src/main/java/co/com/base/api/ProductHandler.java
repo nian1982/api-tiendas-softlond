@@ -11,6 +11,7 @@ import co.com.base.model.gateways.StoreGateway;
 import co.com.base.usecase.product.CreateProductUseCase;
 import co.com.base.usecase.product.DeleteProductUseCase;
 import co.com.base.usecase.product.FindProductByNameUseCase;
+import co.com.base.usecase.product.ListAllProductUseCase;
 import co.com.base.usecase.product.ListProductUseCase;
 import co.com.base.usecase.product.UpdateProductUseCase;
 import org.springframework.stereotype.Component;
@@ -22,6 +23,7 @@ public class ProductHandler extends BaseHandler {
 
     private final CreateProductUseCase createProductUseCase;
     private final ListProductUseCase listProductUseCase;
+    private final ListAllProductUseCase listAllProductUseCase;
     private final UpdateProductUseCase updateProductUseCase;
     private final DeleteProductUseCase deleteProductUseCase;
     private final FindProductByNameUseCase findProductByNameUseCase;
@@ -29,11 +31,13 @@ public class ProductHandler extends BaseHandler {
     private final ProductGateway productGateway;
 
     public ProductHandler(CreateProductUseCase createProductUseCase, ListProductUseCase listProductUseCase,
-            UpdateProductUseCase updateProductUseCase, DeleteProductUseCase deleteProductUseCase,
+            ListAllProductUseCase listAllProductUseCase, UpdateProductUseCase updateProductUseCase,
+            DeleteProductUseCase deleteProductUseCase,
             FindProductByNameUseCase findProductByNameUseCase, StoreGateway storeGateway,
             ProductGateway productGateway) {
         this.createProductUseCase = createProductUseCase;
         this.listProductUseCase = listProductUseCase;
+        this.listAllProductUseCase = listAllProductUseCase;
         this.updateProductUseCase = updateProductUseCase;
         this.deleteProductUseCase = deleteProductUseCase;
         this.findProductByNameUseCase = findProductByNameUseCase;
@@ -58,18 +62,28 @@ public class ProductHandler extends BaseHandler {
                 .onErrorResume(e -> handleErrorResponse(request, e));
     }
 
+    public Mono<ServerResponse> listAll(ServerRequest request) {
+        return listAllProductUseCase.listAll()
+                .map(ProductResponse::fromDomain)
+                .collectList()
+                .flatMap(data -> handleSuccess(request, data))
+                .onErrorResume(e -> handleErrorResponse(request, e));
+    }
+
     public Mono<ServerResponse> update(ServerRequest request) {
         String id = request.pathVariable("id");
         return request.bodyToMono(ProductRequest.class)
-                .map(req -> Product.builder()
-                        .id(id)
-                        .name(req.name())
-                        .presentation(req.presentation())
-                        .desciption(req.description())
-                        .price(req.price())
-                        .stock(req.stock())
-                        .storeId(req.storeId())
-                        .build())
+                .flatMap(req -> productGateway.read(Long.parseLong(id))
+                        .map(existing -> Product.builder()
+                                .id(id)
+                                .name(req.name())
+                                .presentation(req.presentation())
+                                .desciption(req.description())
+                                .price(req.price())
+                                .stock(req.stock())
+                                .storeId(req.storeId())
+                                .active(existing.active())
+                                .build()))
                 .flatMap(updateProductUseCase::execute)
                 .map(ProductResponse::fromDomain)
                 .flatMap(data -> handleSuccess(request, data))
@@ -89,6 +103,14 @@ public class ProductHandler extends BaseHandler {
         String id = request.pathVariable("id");
         return deleteProductUseCase.execute(Long.parseLong(id))
                 .then(handleNoContent(request))
+                .onErrorResume(e -> handleErrorResponse(request, e));
+    }
+
+    public Mono<ServerResponse> reactivate(ServerRequest request) {
+        String id = request.pathVariable("id");
+        return productGateway.reactivate(Long.parseLong(id))
+                .map(ProductResponse::fromDomain)
+                .flatMap(data -> handleSuccess(request, data))
                 .onErrorResume(e -> handleErrorResponse(request, e));
     }
 

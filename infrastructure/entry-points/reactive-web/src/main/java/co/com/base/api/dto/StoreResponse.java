@@ -5,13 +5,15 @@ import co.com.base.model.Store;
 public record StoreResponse(
     String id,
     String name,
-    String description
+    String description,
+    boolean active
 ) {
     public static StoreResponse fromDomain(Store store) {
         return new StoreResponse(
             store.id(),
             store.name(),
-            store.description()
+            store.description(),
+            store.active()
         );
     }
 }

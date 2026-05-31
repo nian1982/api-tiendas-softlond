@@ -12,7 +12,7 @@ class ProductTest {
     @Test
     @DisplayName("Should create product record successfully")
     void productRecord_ShouldCreate_WhenDataIsValid() {
-        Product product = new Product("123", "Test Product", "Box", "Description", new BigDecimal("320.00"), 10, "1", "2", null);
+        Product product = new Product("123", "Test Product", "Box", "Description", new BigDecimal("320.00"), 10, "1", "2", null, true);
         
         assertNotNull(product);
         assertEquals("123", product.id());
@@ -27,7 +27,7 @@ class ProductTest {
     @Test
     @DisplayName("Should allow null values since it's a record")
     void productRecord_ShouldAllowNullValues() {
-        Product product = new Product(null, null, null, null, null, null, null, null, null);
+        Product product = new Product(null, null, null, null, null, null, null, null, null, true);
         
         assertNull(product.id());
         assertNull(product.name());
@@ -41,8 +41,8 @@ class ProductTest {
     @Test
     @DisplayName("Should implement equals correctly")
     void productRecord_ShouldImplementEquals() {
-        Product product1 = new Product("123", "Test", "Box", "Desc", new BigDecimal("100.00"), 12, "1", "2", null);
-        Product product2 = new Product("123", "Test", "Box", "Desc", new BigDecimal("100.00"), 12, "1", "2", null);
+        Product product1 = new Product("123", "Test", "Box", "Desc", new BigDecimal("100.00"), 12, "1", "2", null, true);
+        Product product2 = new Product("123", "Test", "Box", "Desc", new BigDecimal("100.00"), 12, "1", "2", null, true);
         
         assertEquals(product1, product2);
     }
@@ -50,8 +50,8 @@ class ProductTest {
     @Test
     @DisplayName("Should implement hashCode correctly")
     void productRecord_ShouldImplementHashCode() {
-        Product product1 = new Product("123", "Test", "Box", "Desc", new BigDecimal("100.00"), 5, "1", "2", null);
-        Product product2 = new Product("123", "Test", "Box", "Desc", new BigDecimal("100.00"), 5, "1", "2", null);
+        Product product1 = new Product("123", "Test", "Box", "Desc", new BigDecimal("100.00"), 5, "1", "2", null, true);
+        Product product2 = new Product("123", "Test", "Box", "Desc", new BigDecimal("100.00"), 5, "1", "2", null, true);
         
         assertEquals(product1.hashCode(), product2.hashCode());
     }
@@ -59,7 +59,7 @@ class ProductTest {
     @Test
     @DisplayName("Should implement toString correctly")
     void productRecord_ShouldImplementToString() {
-        Product product = new Product("123", "Test", "Box", "Desc", new BigDecimal("100.00"), 20, "1", "2", null);
+        Product product = new Product("123", "Test", "Box", "Desc", new BigDecimal("100.00"), 20, "1", "2", null, true);
         
         String toString = product.toString();
         assertTrue(toString.contains("123"));

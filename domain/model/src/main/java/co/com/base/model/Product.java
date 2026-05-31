@@ -14,7 +14,8 @@ public record Product(
     Integer stock,
     String brandId,
     String categoryId,
-    String storeId
+    String storeId,
+    boolean active
 ) {
 
 }

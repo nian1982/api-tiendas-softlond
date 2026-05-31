@@ -7,4 +7,8 @@ import reactor.core.publisher.Flux;
 
 public interface StoreR2dbcRepository extends ReactiveCrudRepository<StoreEntity, Long> {
     Flux<StoreEntity> findByNameContaining(String name);
+
+    Flux<StoreEntity> findByNameContainingAndActiveTrue(String name);
+
+    Flux<StoreEntity> findByActiveTrue();
 }

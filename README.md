@@ -313,3 +313,29 @@ curl -s $AUTH "http://localhost:8081/products/search?name=Producto" | jq
 # 5. Buscar por nombre de tienda
 curl -s $AUTH "http://localhost:8081/products/search?store=Mi%20Tienda" | jq
 ```
+
+## Autenticación
+
+### Obtener usuario autenticado
+
+```bash
+curl -u user:pass http://localhost:8081/auth/me | jq
+```
+
+Respuesta:
+```json
+{
+  "success": true,
+  "url": "/auth/me",
+  "status": "OK",
+  "code": 200,
+  "data": {
+    "username": "admin",
+    "roles": ["ROLE_ADMIN"]
+  },
+  "message": null,
+  "timestamp": "2026-05-28T12:00:00"
+}
+```
+
+

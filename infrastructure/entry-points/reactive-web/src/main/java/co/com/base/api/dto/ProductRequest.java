@@ -20,6 +20,7 @@ public record ProductRequest(
                 .price(price())
                 .stock(stock())
                 .storeId(storeId())
+                .active(true)
                 .build();
     }
 }

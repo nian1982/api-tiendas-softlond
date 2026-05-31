@@ -29,10 +29,12 @@ import co.com.base.model.gateways.StoreGateway;
 import co.com.base.usecase.product.CreateProductUseCase;
 import co.com.base.usecase.product.DeleteProductUseCase;
 import co.com.base.usecase.product.FindProductByNameUseCase;
+import co.com.base.usecase.product.ListAllProductUseCase;
 import co.com.base.usecase.product.ListProductUseCase;
 import co.com.base.usecase.product.UpdateProductUseCase;
 import co.com.base.usecase.store.CreateStoreUseCase;
 import co.com.base.usecase.store.DeleteStoreUseCase;
+import co.com.base.usecase.store.ListAllStoreUseCase;
 import co.com.base.usecase.store.ListStoreUseCase;
 import co.com.base.usecase.store.UpdateStoreUseCase;
 import reactor.core.publisher.Flux;
@@ -50,32 +52,36 @@ class ApiIntegrationTest {
     void setUp() {
         var createProductUseCase = new CreateProductUseCase(productGateway);
         var listProductUseCase = new ListProductUseCase(productGateway);
+        var listAllProductUseCase = new ListAllProductUseCase(productGateway);
         var updateProductUseCase = new UpdateProductUseCase(productGateway);
         var deleteProductUseCase = new DeleteProductUseCase(productGateway);
         var findProductByNameUseCase = new FindProductByNameUseCase(productGateway);
 
         var createStoreUseCase = new CreateStoreUseCase(storeGateway);
         var listStoreUseCase = new ListStoreUseCase(storeGateway);
+        var listAllStoreUseCase = new ListAllStoreUseCase(storeGateway);
         var updateStoreUseCase = new UpdateStoreUseCase(storeGateway);
         var deleteStoreUseCase = new DeleteStoreUseCase(storeGateway);
 
         var productHandler = new ProductHandler(
-                createProductUseCase, listProductUseCase,
+                createProductUseCase, listProductUseCase, listAllProductUseCase,
                 updateProductUseCase, deleteProductUseCase,
                 findProductByNameUseCase, storeGateway, productGateway);
 
         var storeHandler = new StoreHandler(
-                createStoreUseCase, listStoreUseCase,
+                createStoreUseCase, listStoreUseCase, listAllStoreUseCase,
                 updateStoreUseCase, deleteStoreUseCase,
                 productGateway, storeGateway);
 
         RouterFunction<ServerResponse> router = RouterFunctions.route(GET("/products/search"), productHandler::search)
                 .andRoute(GET("/products"), productHandler::list)
+                .andRoute(GET("/products/all"), productHandler::listAll)
                 .andRoute(POST("/products"), productHandler::create)
                 .andRoute(GET("/products/{id}"), productHandler::get)
                 .andRoute(PUT("/products/{id}"), productHandler::update)
                 .andRoute(DELETE("/products/{id}"), productHandler::delete)
                 .andRoute(GET("/stores"), storeHandler::list)
+                .andRoute(GET("/stores/all"), storeHandler::listAll)
                 .andRoute(POST("/stores"), storeHandler::create)
                 .andRoute(GET("/stores/{id}"), storeHandler::get)
                 .andRoute(PUT("/stores/{id}"), storeHandler::update)
@@ -90,7 +96,7 @@ class ApiIntegrationTest {
     @Test
     @DisplayName("POST /stores → 201 Created")
     void createStore_ShouldReturn201() {
-        var store = Store.builder().id("1").name("Test Store").description("Desc").build();
+        var store = Store.builder().id("1").name("Test Store").description("Desc").active(true).build();
         when(storeGateway.create(any())).thenReturn(Mono.just(store));
 
         client.post().uri("/stores")
@@ -109,8 +115,8 @@ class ApiIntegrationTest {
     @DisplayName("GET /stores → 200 OK")
     void listStores_ShouldReturn200() {
         when(storeGateway.list()).thenReturn(Flux.just(
-                Store.builder().id("1").name("Store 1").description("Desc 1").build(),
-                Store.builder().id("2").name("Store 2").description("Desc 2").build()
+                Store.builder().id("1").name("Store 1").description("Desc 1").active(true).build(),
+                Store.builder().id("2").name("Store 2").description("Desc 2").active(true).build()
         ));
 
         client.get().uri("/stores")
@@ -126,7 +132,9 @@ class ApiIntegrationTest {
     @Test
     @DisplayName("PUT /stores/{id} → 200 OK")
     void updateStore_ShouldReturn200() {
-        var updated = Store.builder().id("1").name("Updated Store").description("New Desc").build();
+        var existing = Store.builder().id("1").name("Old Store").description("Old Desc").active(true).build();
+        var updated = Store.builder().id("1").name("Updated Store").description("New Desc").active(true).build();
+        when(storeGateway.read(any())).thenReturn(Mono.just(existing));
         when(storeGateway.update(any())).thenReturn(Mono.just(updated));
 
         client.put().uri("/stores/1")
@@ -171,7 +179,7 @@ class ApiIntegrationTest {
     @Test
     @DisplayName("GET /stores/{id} → 200 OK")
     void getStore_ShouldReturn200() {
-        var store = Store.builder().id("1").name("Test Store").description("Desc").build();
+        var store = Store.builder().id("1").name("Test Store").description("Desc").active(true).build();
         when(storeGateway.read(any())).thenReturn(Mono.just(store));
 
         client.get().uri("/stores/1")
@@ -205,7 +213,7 @@ class ApiIntegrationTest {
         var product = Product.builder()
                 .id("1").name("Laptop").presentation("Unidad")
                 .desciption("Gaming laptop").price(new BigDecimal("1500.00"))
-                .stock(10).storeId("1").build();
+                .stock(10).storeId("1").active(true).build();
         when(productGateway.create(any())).thenReturn(Mono.just(product));
 
         client.post().uri("/products")
@@ -225,8 +233,8 @@ class ApiIntegrationTest {
     @DisplayName("GET /products → 200 OK")
     void listProducts_ShouldReturn200() {
         when(productGateway.list()).thenReturn(Flux.just(
-                Product.builder().id("1").name("Product 1").price(new BigDecimal("100")).build(),
-                Product.builder().id("2").name("Product 2").price(new BigDecimal("200")).build()
+                Product.builder().id("1").name("Product 1").price(new BigDecimal("100")).active(true).build(),
+                Product.builder().id("2").name("Product 2").price(new BigDecimal("200")).active(true).build()
         ));
 
         client.get().uri("/products")
@@ -242,7 +250,7 @@ class ApiIntegrationTest {
     @DisplayName("GET /products/{id} → 200 OK")
     void getProduct_ShouldReturn200() {
         var product = Product.builder()
-                .id("1").name("Laptop").price(new BigDecimal("1500")).build();
+                .id("1").name("Laptop").price(new BigDecimal("1500")).active(true).build();
         when(productGateway.read(any())).thenReturn(Mono.just(product));
 
         client.get().uri("/products/1")
@@ -271,10 +279,15 @@ class ApiIntegrationTest {
     @Test
     @DisplayName("PUT /products/{id} → 200 OK")
     void updateProduct_ShouldReturn200() {
+        var existing = Product.builder()
+                .id("1").name("Old Laptop").presentation("Unidad")
+                .desciption("Old").price(new BigDecimal("1500.00"))
+                .stock(3).storeId("1").active(true).build();
         var updated = Product.builder()
                 .id("1").name("Updated Laptop").presentation("Unidad")
                 .desciption("Updated").price(new BigDecimal("1800.00"))
-                .stock(5).storeId("1").build();
+                .stock(5).storeId("1").active(true).build();
+        when(productGateway.read(any())).thenReturn(Mono.just(existing));
         when(productGateway.update(any())).thenReturn(Mono.just(updated));
 
         client.put().uri("/products/1")
@@ -307,7 +320,7 @@ class ApiIntegrationTest {
     @DisplayName("GET /products/search?name=xxx → 200 OK")
     void searchByName_ShouldReturn200() {
         when(productGateway.findByNameContaining(any())).thenReturn(Flux.just(
-                Product.builder().id("1").name("Laptop Pro").price(new BigDecimal("1500")).build()
+                Product.builder().id("1").name("Laptop Pro").price(new BigDecimal("1500")).active(true).build()
         ));
 
         client.get().uri("/products/search?name=Laptop")
@@ -323,10 +336,10 @@ class ApiIntegrationTest {
     @Test
     @DisplayName("GET /products/search?store=xxx → 200 OK")
     void searchByStore_ShouldReturn200() {
-        var store = Store.builder().id("1").name("My Store").build();
+        var store = Store.builder().id("1").name("My Store").active(true).build();
         when(storeGateway.findByNameContaining(any())).thenReturn(Flux.just(store));
         when(productGateway.findByStoreId(any())).thenReturn(Flux.just(
-                Product.builder().id("1").name("Product 1").price(new BigDecimal("100")).storeId("1").build()
+                Product.builder().id("1").name("Product 1").price(new BigDecimal("100")).storeId("1").active(true).build()
         ));
 
         client.get().uri("/products/search?store=My Store")

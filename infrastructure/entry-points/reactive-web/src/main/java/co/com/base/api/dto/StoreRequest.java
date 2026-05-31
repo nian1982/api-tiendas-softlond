@@ -10,6 +10,7 @@ public record StoreRequest(
         return Store.builder()
                 .name(name())
                 .description(description())
+                .active(true)
                 .build();
     }
 }

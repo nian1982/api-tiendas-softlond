@@ -39,6 +39,10 @@ public abstract class BaseHandler {
                 .bodyValue(response);
     }
 
+    protected Mono<ServerResponse> handleUnauthorized(ServerRequest request, String message) {
+        return handleError(request, HttpStatus.UNAUTHORIZED, message);
+    }
+
     protected Mono<ServerResponse> handleBadRequest(ServerRequest request, String message) {
         return handleError(request, HttpStatus.BAD_REQUEST, message);
     }

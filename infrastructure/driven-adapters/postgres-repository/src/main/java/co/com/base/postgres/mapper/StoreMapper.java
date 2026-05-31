@@ -46,6 +46,7 @@ public class StoreMapper {
             .id(store.id() != null ? Long.parseLong(store.id()) : null)
             .name(store.name())
             .description(store.description())
+            .active(store.active())
             .updateAt(LocalDateTime.now())
             .build();
     }
