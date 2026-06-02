@@ -1,8 +1,11 @@
 package co.com.base.api;
 
+import java.util.List;
+
 import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
 
+import co.com.base.api.dto.PageResponse;
 import co.com.base.api.dto.ProductResponse;
 import co.com.base.api.dto.StoreRequest;
 import co.com.base.api.dto.StoreResponse;
@@ -11,7 +14,6 @@ import co.com.base.model.gateways.ProductGateway;
 import co.com.base.model.gateways.StoreGateway;
 import co.com.base.usecase.store.CreateStoreUseCase;
 import co.com.base.usecase.store.DeleteStoreUseCase;
-import co.com.base.usecase.store.ListAllStoreUseCase;
 import co.com.base.usecase.store.ListStoreUseCase;
 import co.com.base.usecase.store.UpdateStoreUseCase;
 import org.springframework.stereotype.Component;
@@ -20,21 +22,20 @@ import reactor.core.publisher.Mono;
 @Component
 public class StoreHandler extends BaseHandler {
 
+    private static final int MAX_PAGE_SIZE = 10000;
+
     private final CreateStoreUseCase createStoreUseCase;
     private final ListStoreUseCase listStoreUseCase;
-    private final ListAllStoreUseCase listAllStoreUseCase;
     private final UpdateStoreUseCase updateStoreUseCase;
     private final DeleteStoreUseCase deleteStoreUseCase;
     private final ProductGateway productGateway;
     private final StoreGateway storeGateway;
 
     public StoreHandler(CreateStoreUseCase createStoreUseCase, ListStoreUseCase listStoreUseCase,
-            ListAllStoreUseCase listAllStoreUseCase, UpdateStoreUseCase updateStoreUseCase,
-            DeleteStoreUseCase deleteStoreUseCase,
+            UpdateStoreUseCase updateStoreUseCase, DeleteStoreUseCase deleteStoreUseCase,
             ProductGateway productGateway, StoreGateway storeGateway) {
         this.createStoreUseCase = createStoreUseCase;
         this.listStoreUseCase = listStoreUseCase;
-        this.listAllStoreUseCase = listAllStoreUseCase;
         this.updateStoreUseCase = updateStoreUseCase;
         this.deleteStoreUseCase = deleteStoreUseCase;
         this.productGateway = productGateway;
@@ -51,17 +52,51 @@ public class StoreHandler extends BaseHandler {
     }
 
     public Mono<ServerResponse> list(ServerRequest request) {
-        return listStoreUseCase.list()
+        int page = request.queryParam("page").map(Integer::parseInt).orElse(0);
+        int size = request.queryParam("size").map(Integer::parseInt).orElse(20);
+        String name = request.queryParam("name").orElse(null);
+        boolean hasPagination = request.queryParam("page").isPresent() || request.queryParam("size").isPresent();
+
+        if (!hasPagination) {
+            return listStoreUseCase.list()
+                    .map(StoreResponse::fromDomain)
+                    .collectList()
+                    .flatMap(data -> handleSuccess(request, data))
+                    .onErrorResume(e -> handleErrorResponse(request, e));
+        }
+
+        Mono<List<StoreResponse>> content = listStoreUseCase.list(page, size, name, true)
                 .map(StoreResponse::fromDomain)
-                .collectList()
+                .collectList();
+        Mono<Long> total = listStoreUseCase.count(name, true);
+
+        return Mono.zip(content, total)
+                .map(tuple -> PageResponse.of(tuple.getT1(), page, size, tuple.getT2()))
                 .flatMap(data -> handleSuccess(request, data))
                 .onErrorResume(e -> handleErrorResponse(request, e));
     }
 
     public Mono<ServerResponse> listAll(ServerRequest request) {
-        return listAllStoreUseCase.listAll()
+        int page = request.queryParam("page").map(Integer::parseInt).orElse(0);
+        int size = request.queryParam("size").map(Integer::parseInt).orElse(20);
+        String name = request.queryParam("name").orElse(null);
+        boolean hasPagination = request.queryParam("page").isPresent() || request.queryParam("size").isPresent();
+
+        if (!hasPagination) {
+            return storeGateway.list(null, null, 0, MAX_PAGE_SIZE)
+                    .map(StoreResponse::fromDomain)
+                    .collectList()
+                    .flatMap(data -> handleSuccess(request, data))
+                    .onErrorResume(e -> handleErrorResponse(request, e));
+        }
+
+        Mono<List<StoreResponse>> content = listStoreUseCase.list(page, size, name, null)
                 .map(StoreResponse::fromDomain)
-                .collectList()
+                .collectList();
+        Mono<Long> total = listStoreUseCase.count(name, null);
+
+        return Mono.zip(content, total)
+                .map(tuple -> PageResponse.of(tuple.getT1(), page, size, tuple.getT2()))
                 .flatMap(data -> handleSuccess(request, data))
                 .onErrorResume(e -> handleErrorResponse(request, e));
     }
@@ -107,10 +142,27 @@ public class StoreHandler extends BaseHandler {
     }
 
     public Mono<ServerResponse> findProductsByStore(ServerRequest request) {
-        String id = request.pathVariable("id");
-        return productGateway.findByStoreId(Long.parseLong(id))
+        Long storeId = Long.parseLong(request.pathVariable("id"));
+        int page = request.queryParam("page").map(Integer::parseInt).orElse(0);
+        int size = request.queryParam("size").map(Integer::parseInt).orElse(20);
+        String name = request.queryParam("name").orElse(null);
+        boolean hasPagination = request.queryParam("page").isPresent() || request.queryParam("size").isPresent();
+
+        if (!hasPagination) {
+            return productGateway.list(null, storeId, true, 0, MAX_PAGE_SIZE)
+                    .map(ProductResponse::fromDomain)
+                    .collectList()
+                    .flatMap(data -> handleSuccess(request, data))
+                    .onErrorResume(e -> handleErrorResponse(request, e));
+        }
+
+        Mono<List<ProductResponse>> content = productGateway.list(name, storeId, true, page, size)
                 .map(ProductResponse::fromDomain)
-                .collectList()
+                .collectList();
+        Mono<Long> total = productGateway.count(name, storeId, true);
+
+        return Mono.zip(content, total)
+                .map(tuple -> PageResponse.of(tuple.getT1(), page, size, tuple.getT2()))
                 .flatMap(data -> handleSuccess(request, data))
                 .onErrorResume(e -> handleErrorResponse(request, e));
     }

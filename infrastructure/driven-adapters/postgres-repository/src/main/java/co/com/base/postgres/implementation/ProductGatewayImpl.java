@@ -2,13 +2,14 @@ package co.com.base.postgres.implementation;
 
 import java.time.LocalDateTime;
 
+
+import org.springframework.stereotype.Service;
+
 import co.com.base.model.Product;
 import co.com.base.model.gateways.ProductGateway;
 import co.com.base.postgres.entity.ProductEntity;
 import co.com.base.postgres.mapper.ProductMapper;
 import co.com.base.postgres.repository.ProductR2dbcRepository;
-import org.springframework.stereotype.Service;
-
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -64,12 +65,6 @@ public class ProductGatewayImpl implements ProductGateway {
     }
 
     @Override
-    public Flux<Product> listAll() {
-        return productR2dbcRepository.findAll()
-                .map(productMapper::toDomain);
-    }
-
-    @Override
     public Mono<Product> reactivate(Long id) {
         return productR2dbcRepository.findById(id)
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Producto no encontrado con id: " + id)))
@@ -91,20 +86,14 @@ public class ProductGatewayImpl implements ProductGateway {
     }
 
     @Override
-    public Flux<Product> findByNameContaining(String name) {
-        return productR2dbcRepository.findByNameContainingAndActiveTrue(name)
+    public Flux<Product> list(String name, Long storeId, Boolean activeOnly, int page, int size) {
+        int offset = page * size;
+        return productR2dbcRepository.findFiltered(name, storeId, activeOnly, size, offset)
                 .map(productMapper::toDomain);
     }
 
     @Override
-    public Flux<Product> findByActive() {
-        return productR2dbcRepository.findByActiveTrue()
-                .map(productMapper::toDomain);
-    }
-
-    @Override
-    public Flux<Product> findByStoreId(Long storeId) {
-        return productR2dbcRepository.findByStoreIdAndActiveTrue(storeId)
-                .map(productMapper::toDomain);
+    public Mono<Long> count(String name, Long storeId, Boolean activeOnly) {
+        return productR2dbcRepository.countFiltered(name, storeId, activeOnly);
     }
 }

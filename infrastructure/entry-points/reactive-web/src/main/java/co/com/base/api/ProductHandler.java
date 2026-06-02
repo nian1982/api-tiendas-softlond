@@ -1,8 +1,11 @@
 package co.com.base.api;
 
+import java.util.List;
+
 import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
 
+import co.com.base.api.dto.PageResponse;
 import co.com.base.api.dto.ProductRequest;
 import co.com.base.api.dto.ProductResponse;
 import co.com.base.model.Product;
@@ -10,37 +13,31 @@ import co.com.base.model.gateways.ProductGateway;
 import co.com.base.model.gateways.StoreGateway;
 import co.com.base.usecase.product.CreateProductUseCase;
 import co.com.base.usecase.product.DeleteProductUseCase;
-import co.com.base.usecase.product.FindProductByNameUseCase;
-import co.com.base.usecase.product.ListAllProductUseCase;
 import co.com.base.usecase.product.ListProductUseCase;
 import co.com.base.usecase.product.UpdateProductUseCase;
 import org.springframework.stereotype.Component;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Component
 public class ProductHandler extends BaseHandler {
 
+    private static final int MAX_PAGE_SIZE = 10000;
+
     private final CreateProductUseCase createProductUseCase;
     private final ListProductUseCase listProductUseCase;
-    private final ListAllProductUseCase listAllProductUseCase;
     private final UpdateProductUseCase updateProductUseCase;
     private final DeleteProductUseCase deleteProductUseCase;
-    private final FindProductByNameUseCase findProductByNameUseCase;
     private final StoreGateway storeGateway;
     private final ProductGateway productGateway;
 
     public ProductHandler(CreateProductUseCase createProductUseCase, ListProductUseCase listProductUseCase,
-            ListAllProductUseCase listAllProductUseCase, UpdateProductUseCase updateProductUseCase,
+            UpdateProductUseCase updateProductUseCase,
             DeleteProductUseCase deleteProductUseCase,
-            FindProductByNameUseCase findProductByNameUseCase, StoreGateway storeGateway,
-            ProductGateway productGateway) {
+            StoreGateway storeGateway, ProductGateway productGateway) {
         this.createProductUseCase = createProductUseCase;
         this.listProductUseCase = listProductUseCase;
-        this.listAllProductUseCase = listAllProductUseCase;
         this.updateProductUseCase = updateProductUseCase;
         this.deleteProductUseCase = deleteProductUseCase;
-        this.findProductByNameUseCase = findProductByNameUseCase;
         this.storeGateway = storeGateway;
         this.productGateway = productGateway;
     }
@@ -55,17 +52,51 @@ public class ProductHandler extends BaseHandler {
     }
 
     public Mono<ServerResponse> list(ServerRequest request) {
-        return listProductUseCase.list()
+        int page = request.queryParam("page").map(Integer::parseInt).orElse(0);
+        int size = request.queryParam("size").map(Integer::parseInt).orElse(20);
+        String name = request.queryParam("name").orElse(null);
+        boolean hasPagination = request.queryParam("page").isPresent() || request.queryParam("size").isPresent();
+
+        if (!hasPagination) {
+            return listProductUseCase.list()
+                    .map(ProductResponse::fromDomain)
+                    .collectList()
+                    .flatMap(data -> handleSuccess(request, data))
+                    .onErrorResume(e -> handleErrorResponse(request, e));
+        }
+
+        Mono<List<ProductResponse>> content = listProductUseCase.list(page, size, name, null, true)
                 .map(ProductResponse::fromDomain)
-                .collectList()
+                .collectList();
+        Mono<Long> total = listProductUseCase.count(name, null, true);
+
+        return Mono.zip(content, total)
+                .map(tuple -> PageResponse.of(tuple.getT1(), page, size, tuple.getT2()))
                 .flatMap(data -> handleSuccess(request, data))
                 .onErrorResume(e -> handleErrorResponse(request, e));
     }
 
     public Mono<ServerResponse> listAll(ServerRequest request) {
-        return listAllProductUseCase.listAll()
+        int page = request.queryParam("page").map(Integer::parseInt).orElse(0);
+        int size = request.queryParam("size").map(Integer::parseInt).orElse(20);
+        String name = request.queryParam("name").orElse(null);
+        boolean hasPagination = request.queryParam("page").isPresent() || request.queryParam("size").isPresent();
+
+        if (!hasPagination) {
+            return productGateway.list(null, null, null, 0, MAX_PAGE_SIZE)
+                    .map(ProductResponse::fromDomain)
+                    .collectList()
+                    .flatMap(data -> handleSuccess(request, data))
+                    .onErrorResume(e -> handleErrorResponse(request, e));
+        }
+
+        Mono<List<ProductResponse>> content = listProductUseCase.list(page, size, name, null, null)
                 .map(ProductResponse::fromDomain)
-                .collectList()
+                .collectList();
+        Mono<Long> total = listProductUseCase.count(name, null, null);
+
+        return Mono.zip(content, total)
+                .map(tuple -> PageResponse.of(tuple.getT1(), page, size, tuple.getT2()))
                 .flatMap(data -> handleSuccess(request, data))
                 .onErrorResume(e -> handleErrorResponse(request, e));
     }
@@ -118,22 +149,24 @@ public class ProductHandler extends BaseHandler {
         String name = request.queryParam("name").orElse(null);
         String storeName = request.queryParam("store").orElse(null);
 
-        Flux<ProductResponse> result;
-
         if (name != null && !name.isBlank()) {
-            result = findProductByNameUseCase.findByName(name)
-                    .map(ProductResponse::fromDomain);
-        } else if (storeName != null && !storeName.isBlank()) {
-            result = storeGateway.findByNameContaining(storeName)
-                    .flatMap(store -> productGateway.findByStoreId(Long.parseLong(store.id())))
-                    .map(ProductResponse::fromDomain);
-        } else {
-            return handleBadRequest(request, "Debe especificar 'name' o 'store' como parámetro de búsqueda");
+            return productGateway.list(name, null, true, 0, MAX_PAGE_SIZE)
+                    .map(ProductResponse::fromDomain)
+                    .collectList()
+                    .flatMap(data -> handleSuccess(request, data))
+                    .onErrorResume(e -> handleErrorResponse(request, e));
         }
 
-        return result.collectList()
-                .flatMap(data -> handleSuccess(request, data))
-                .onErrorResume(e -> handleErrorResponse(request, e));
+        if (storeName != null && !storeName.isBlank()) {
+            return storeGateway.list(storeName, true, 0, MAX_PAGE_SIZE)
+                    .flatMap(store -> productGateway.list(null, Long.parseLong(store.id()), true, 0, MAX_PAGE_SIZE))
+                    .map(ProductResponse::fromDomain)
+                    .collectList()
+                    .flatMap(data -> handleSuccess(request, data))
+                    .onErrorResume(e -> handleErrorResponse(request, e));
+        }
+
+        return handleBadRequest(request, "Debe especificar 'name' o 'store' como parámetro de búsqueda");
     }
 
     private Mono<ServerResponse> handleErrorResponse(ServerRequest request, Throwable error) {

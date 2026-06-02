@@ -2,13 +2,14 @@ package co.com.base.postgres.implementation;
 
 import java.time.LocalDateTime;
 
+
+import org.springframework.stereotype.Service;
+
 import co.com.base.model.Store;
 import co.com.base.model.gateways.StoreGateway;
 import co.com.base.postgres.entity.StoreEntity;
 import co.com.base.postgres.mapper.StoreMapper;
 import co.com.base.postgres.repository.StoreR2dbcRepository;
-import org.springframework.stereotype.Service;
-
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -64,12 +65,6 @@ public class StoreGatewayImpl implements StoreGateway {
     }
 
     @Override
-    public Flux<Store> listAll() {
-        return storeR2dbcRepository.findAll()
-                .map(storeMapper::toDomain);
-    }
-
-    @Override
     public Mono<Store> reactivate(Long id) {
         return storeR2dbcRepository.findById(id)
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Tienda no encontrada con id: " + id)))
@@ -91,8 +86,14 @@ public class StoreGatewayImpl implements StoreGateway {
     }
 
     @Override
-    public Flux<Store> findByNameContaining(String name) {
-        return storeR2dbcRepository.findByNameContainingAndActiveTrue(name)
+    public Flux<Store> list(String name, Boolean activeOnly, int page, int size) {
+        int offset = page * size;
+        return storeR2dbcRepository.findFiltered(name, activeOnly, size, offset)
                 .map(storeMapper::toDomain);
+    }
+
+    @Override
+    public Mono<Long> count(String name, Boolean activeOnly) {
+        return storeR2dbcRepository.countFiltered(name, activeOnly);
     }
 }

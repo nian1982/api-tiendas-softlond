@@ -5,9 +5,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 public interface ProductGateway extends BaseGateway<Product, Long> {
-    Flux<Product> findByNameContaining(String name);
-    Flux<Product> findByActive();
-    Flux<Product> listAll();
-    Flux<Product> findByStoreId(Long storeId);
     Mono<Product> reactivate(Long id);
+    Flux<Product> list(String name, Long storeId, Boolean activeOnly, int page, int size);
+    Mono<Long> count(String name, Long storeId, Boolean activeOnly);
 }

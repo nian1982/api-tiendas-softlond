@@ -50,9 +50,9 @@ Endpoints públicos: ninguno (todo requiere autenticación).
 
 ```bash
 # Ejemplos rápidos
-curl -u user:user  http://localhost:8081/products              # ✅ lectura
-curl -u user:user -X POST http://localhost:8081/products ...   # ❌ 403 Forbidden
-curl -u admin:admin -X POST http://localhost:8081/stores ...   # ✅ escritura
+curl -u user:user  http://localhost:8081/products              # lectura
+curl -u user:user -X POST http://localhost:8081/products ...   # 403 Forbidden
+curl -u admin:admin -X POST http://localhost:8081/stores ...   # escritura
 ```
 
 ## Compilar
